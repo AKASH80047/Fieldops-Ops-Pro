@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // FieldOps uses backend JWT authentication. All Firestore access therefore
+    // goes through the trusted Firebase Admin SDK, which bypasses these rules.
+    // Never expose the operational mirror directly to mobile/web clients.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
