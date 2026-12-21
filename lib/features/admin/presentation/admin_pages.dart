@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/support/complaints_store.dart';
 import '../../../app/dependency_injection.dart';
 import '../../auth/presentation/auth_session.dart';
 import '../data/admin_repository.dart';
@@ -17,11 +18,11 @@ import 'admin_dashboard_bloc.dart';
 
 abstract final class _AdminLayout {
   static const gutter = 20.0;
-  static const pageTop = 16.0;
+  static const pageTop = 12.0;
   static const pageBottom = 24.0;
-  static const cardPadding = 16.0;
-  static const cardGap = 12.0;
-  static const sectionGap = 24.0;
+  static const cardPadding = 14.0;
+  static const cardGap = 8.0;
+  static const sectionGap = 14.0;
   static const controlGap = 8.0;
   static const actionHeight = 48.0;
   static const pageInsets = EdgeInsets.fromLTRB(
@@ -312,18 +313,20 @@ class AdminHome extends StatelessWidget {
               );
             }
             final data = state.summary!;
+            final primary = Theme.of(context).colorScheme.primary;
+            final secondary = Color.lerp(primary, Colors.white, .18) ?? primary;
             final metrics = [
               (
                 '${data.totalCustomers}',
                 'Customers',
                 Icons.groups_outlined,
-                AppColors.primary,
+                primary,
               ),
               (
                 '${data.totalTechnicians}',
                 'Technicians',
                 Icons.engineering_outlined,
-                AppColors.secondary,
+                secondary,
               ),
               (
                 '${data.verifiedTechnicians}',
@@ -341,7 +344,7 @@ class AdminHome extends StatelessWidget {
                 '${data.totalBookings}',
                 'Bookings',
                 Icons.calendar_month_outlined,
-                AppColors.primary,
+                primary,
               ),
               (
                 '${data.activeJobs}',
@@ -365,7 +368,7 @@ class AdminHome extends StatelessWidget {
                 '${data.pendingPayouts}',
                 'Pending payouts',
                 Icons.account_balance_wallet_outlined,
-                AppColors.secondary,
+                secondary,
               ),
               (
                 '${data.pendingComplaints}',
@@ -435,44 +438,49 @@ class AdminHome extends StatelessWidget {
         Wrap(
           spacing: _AdminLayout.controlGap,
           runSpacing: _AdminLayout.controlGap,
-          children:
-              [
-                    ('Customers', Icons.people, 'customers'),
-                    (
-                      'Categories',
-                      Icons.category_outlined,
-                      'service-categories',
-                    ),
-                    ('Services', Icons.design_services, 'services'),
-                    ('Areas & PINs', Icons.pin_drop_outlined, 'service-areas'),
-                    ('Payments', Icons.payments_outlined, 'payments'),
-                    (
-                      'Cash review',
-                      Icons.receipt_long_outlined,
-                      'cash-collections',
-                    ),
-                    ('Refunds', Icons.currency_exchange_outlined, 'refunds'),
-                    (
-                      'Settlements',
-                      Icons.account_balance_outlined,
-                      'settlements',
-                    ),
-                    (
-                      'Payouts',
-                      Icons.account_balance_wallet_outlined,
-                      'payouts',
-                    ),
-                    ('Complaints', Icons.support_agent_outlined, 'complaints'),
-                    ('Invoices', Icons.receipt_long, 'invoices'),
-                  ]
-                  .map(
-                    (x) => ActionChip(
-                      avatar: Icon(x.$2, size: 18, color: AppColors.primary),
-                      label: Text(x.$1),
-                      onPressed: () => context.push('/admin/manage/${x.$3}'),
-                    ),
-                  )
-                  .toList(),
+          children: [
+            for (final item in const [
+              ('Customers', Icons.people_outline, 'customers'),
+              ('Categories', Icons.category_outlined, 'service-categories'),
+              ('Services', Icons.design_services_outlined, 'services'),
+              ('Areas & PINs', Icons.pin_drop_outlined, 'service-areas'),
+              ('Payments', Icons.payments_outlined, 'payments'),
+              ('Cash review', Icons.receipt_long_outlined, 'cash-collections'),
+              ('Refunds', Icons.currency_exchange_outlined, 'refunds'),
+              ('Settlements', Icons.account_balance_outlined, 'settlements'),
+              ('Payouts', Icons.account_balance_wallet_outlined, 'payouts'),
+              ('Complaints', Icons.support_agent_outlined, 'complaints'),
+              ('Invoices', Icons.receipt_long, 'invoices'),
+            ])
+              ActionChip(
+                avatar: Icon(
+                  item.$2,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                label: Text(item.$1),
+                onPressed: () => context.push('/admin/manage/${item.$3}'),
+              ),
+            ValueListenableBuilder<List<ComplaintTicket>>(
+              valueListenable: ComplaintsStore.instance.tickets,
+              builder: (context, _, _) {
+                final open = ComplaintsStore.instance.openCount;
+                return ActionChip(
+                  avatar: Icon(
+                    Icons.help_outline_rounded,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  label: Text(
+                    open > 0
+                        ? 'Help & Complaints ($open)'
+                        : 'Help & Complaints',
+                  ),
+                  onPressed: () => context.push('/admin/help-complaints'),
+                );
+              },
+            ),
+          ],
         ),
         const SizedBox(height: _AdminLayout.sectionGap),
         BlocBuilder<JobManagementBloc, AdminJobsState>(
@@ -546,6 +554,23 @@ class _AdminMetricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      if (!stackOnCompact && constraints.maxWidth < 640) {
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < metrics.length; i++) ...[
+                  if (i > 0) const SizedBox(width: _AdminLayout.cardGap),
+                  SizedBox(width: 144 * textScale, child: metrics[i]),
+                ],
+              ],
+            ),
+          ),
+        );
+      }
       final columns = stackOnCompact && isCompactWorkspace(context)
           ? 1
           : !stackOnCompact && constraints.maxWidth >= 640
@@ -588,17 +613,29 @@ class AdminMetric extends StatelessWidget {
       padding: const EdgeInsets.all(_AdminLayout.cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: _AdminLayout.controlGap),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 19),
+          ),
+          const SizedBox(height: 6),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
@@ -2091,108 +2128,292 @@ void assignTechnician(BuildContext context, AdminJob job) {
   final jobsBloc = context.read<JobManagementBloc>();
   showModalBottomSheet(
     context: context,
-    builder: (sheet) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheet) {
+      var query = '';
+      return StatefulBuilder(
+        builder: (sheet, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              14,
+              18,
+              18 + MediaQuery.viewInsetsOf(sheet).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    'Assign technician',
-                    style: Theme.of(context).textTheme.titleLarge,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Assign technician',
+                        style: Theme.of(sheet).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(sheet),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      sheet,
+                    ).colorScheme.primaryContainer.withValues(alpha: .65),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(
+                        sheet,
+                      ).colorScheme.primary.withValues(alpha: .16),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              job.service,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '₹${job.amount}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: Theme.of(sheet).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          job.customer,
+                          job.id,
+                          if (job.locality != null) job.locality!,
+                          if (job.postalCode != null) 'PIN ${job.postalCode}',
+                          if (job.requiredSkills.isNotEmpty)
+                            job.requiredSkills.join(', '),
+                        ].join(' · '),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.pop(sheet),
-                  icon: const Icon(Icons.close_rounded),
+                const SizedBox(height: 10),
+                TextField(
+                  onChanged: (v) => setSheetState(() => query = v.trim()),
+                  decoration: const InputDecoration(
+                    hintText: 'Search technician by name, skill or area…',
+                    prefixIcon: Icon(Icons.search),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FutureBuilder<List<StaffMember>>(
+                  future: sl<AdminRepository>().staff(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Text(
+                          'Could not load technicians: ${snapshot.error}',
+                          style: const TextStyle(color: AppColors.error),
+                        ),
+                      );
+                    }
+                    final q = query.toLowerCase();
+                    final serviceLower = job.service.toLowerCase();
+                    bool isBestMatch(StaffMember m) {
+                      final skillLower = m.skill.toLowerCase();
+                      final skillHit =
+                          (serviceLower.contains('cook') &&
+                              skillLower.contains('cook')) ||
+                          (serviceLower.contains('ac') &&
+                              skillLower.contains('ac')) ||
+                          (serviceLower.contains('clean') &&
+                              skillLower.contains('clean')) ||
+                          (serviceLower.contains('elect') &&
+                              skillLower.contains('elect')) ||
+                          ((serviceLower.contains('plumb') ||
+                                  serviceLower.contains('leak') ||
+                                  serviceLower.contains('tap')) &&
+                              skillLower.contains('plumb')) ||
+                          job.requiredSkills.any(
+                            (s) => skillLower.contains(s.toLowerCase()),
+                          );
+                      final areaHit =
+                          job.locality != null &&
+                          m.serviceAreas.any(
+                            (a) => job.locality!.toLowerCase().contains(
+                              a.toLowerCase(),
+                            ),
+                          );
+                      return skillHit || areaHit;
+                    }
+
+                    final eligible =
+                        (snapshot.data ?? const <StaffMember>[])
+                            .where(
+                              (member) =>
+                                  member.role == 'Technician' &&
+                                  member.active &&
+                                  member.verificationStatus == 'APPROVED' &&
+                                  (q.isEmpty ||
+                                      member.name.toLowerCase().contains(q) ||
+                                      member.skill.toLowerCase().contains(q) ||
+                                      member.serviceAreas.any(
+                                        (a) => a.toLowerCase().contains(q),
+                                      )),
+                            )
+                            .toList()
+                          ..sort((a, b) {
+                            final am = isBestMatch(a) ? 0 : 1;
+                            final bm = isBestMatch(b) ? 0 : 1;
+                            if (am != bm) return am.compareTo(bm);
+                            return b.rating.compareTo(a.rating);
+                          });
+                    if (eligible.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Text(
+                          'No matching approved online technician found.',
+                        ),
+                      );
+                    }
+                    return ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 320),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: eligible.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, index) {
+                          final member = eligible[index];
+                          final primary = Theme.of(sheet).colorScheme.primary;
+                          final bestMatch = isBestMatch(member);
+                          void assignMember() {
+                            jobsBloc.add(AdminJobAssigned(job.id, member.id));
+                            Navigator.pop(sheet);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Assigned ${job.service} to ${member.name}',
+                                ),
+                              ),
+                            );
+                          }
+
+                          return Card(
+                            margin: EdgeInsets.zero,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: assignMember,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      backgroundColor: Theme.of(
+                                        sheet,
+                                      ).colorScheme.primaryContainer,
+                                      child: Text(
+                                        member.name[0],
+                                        style: TextStyle(
+                                          color: primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              Text(
+                                                member.name,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppColors.ink,
+                                                ),
+                                              ),
+                                              const StatusPill(
+                                                'Online',
+                                                color: AppColors.success,
+                                              ),
+                                              if (bestMatch)
+                                                StatusPill(
+                                                  'Best match',
+                                                  color: primary,
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${member.skill}'
+                                            '${member.serviceAreas.isNotEmpty ? ' · ${member.serviceAreas.join(', ')}' : ''}'
+                                            ' · ${member.rating.toStringAsFixed(1)} ★',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    FilledButton.tonal(
+                                      onPressed: assignMember,
+                                      child: const Text('Assign'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
-            if (job.postalCode != null || job.requiredSkills.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6, bottom: 6),
-                child: Text(
-                  [
-                    if (job.postalCode != null) 'PIN ${job.postalCode}',
-                    if (job.requiredSkills.isNotEmpty)
-                      'Skills: ${job.requiredSkills.join(', ')}',
-                  ].join(' · '),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-              ),
-            const SizedBox(height: 12),
-            FutureBuilder<List<StaffMember>>(
-              future: sl<AdminRepository>().staff(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snapshot.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Text(
-                      'Could not load technicians: ${snapshot.error}',
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  );
-                }
-                final eligible = (snapshot.data ?? const <StaffMember>[])
-                    .where(
-                      (member) =>
-                          member.role == 'Technician' &&
-                          member.active &&
-                          member.verificationStatus == 'APPROVED',
-                    )
-                    .toList();
-                if (eligible.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Text(
-                      'No approved online technician is currently eligible. Verify technician eKYC or wait for a technician to go online.',
-                    ),
-                  );
-                }
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 320),
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: eligible
-                        .map(
-                          (member) => ListTile(
-                            onTap: () {
-                              jobsBloc.add(AdminJobAssigned(job.id, member.id));
-                              Navigator.pop(sheet);
-                            },
-                            leading: CircleAvatar(child: Text(member.name[0])),
-                            title: Text(member.name),
-                            subtitle: Text(
-                              '${member.skill}'
-                              '${member.serviceAreas.isNotEmpty ? ' · ${member.serviceAreas.join(', ')}' : ''}'
-                              ' · ${member.rating.toStringAsFixed(1)} ★',
-                            ),
-                            trailing: const StatusPill(
-                              'Online',
-                              color: AppColors.success,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                );
-              },
-            ),
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

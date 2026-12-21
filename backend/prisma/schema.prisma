@@ -667,3 +667,19 @@ model SyncOperation {
   createdAt DateTime @default(now())
   @@index([businessId,userId,createdAt])
 }
+model Complaint {
+  id String @id @default(uuid())
+  ticketId String @unique
+  raisedById String
+  raisedByName String
+  raisedByRole String
+  bookingId String?
+  category String
+  description String
+  attachmentUrl String?
+  status String @default("Open")
+  adminRemark String?
+  createdAt DateTime @default(now())
+  slaDeadline DateTime
+  @@index([raisedByRole,status,slaDeadline])
+}

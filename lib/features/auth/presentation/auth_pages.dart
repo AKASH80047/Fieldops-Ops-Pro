@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../app/dependency_injection.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../admin/data/admin_repository.dart';
+import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
+import 'auth_session.dart';
 import 'auth_widgets.dart';
 
 class SignupPage extends StatefulWidget {
@@ -15,6 +20,7 @@ class _SignupPageState extends State<SignupPage> {
   final key = GlobalKey<FormState>();
   final fields = List.generate(13, (_) => TextEditingController());
   bool terms = false;
+  bool submitting = false;
   UserRole? role;
   final additionalSkills = <String>{};
   @override
@@ -140,21 +146,8 @@ class _SignupPageState extends State<SignupPage> {
               label: role == UserRole.technician
                   ? 'Submit for review'
                   : 'Create customer account',
-              onPressed: terms
-                  ? () {
-                      if (key.currentState!.validate()) {
-                        ScaffoldMessenger.of(c).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              role == UserRole.technician
-                                  ? 'Professional registration requires the pending verification endpoint.'
-                                  : 'Customer registration requires the pending backend endpoint.',
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  : null,
+              loading: submitting,
+              onPressed: (terms && !submitting) ? () => _submitSignup(c) : null,
             ),
           Center(
             child: TextButton(
@@ -166,6 +159,76 @@ class _SignupPageState extends State<SignupPage> {
       ),
     ),
   );
+
+  Future<void> _submitSignup(BuildContext c) async {
+    if (!key.currentState!.validate() || role == null) return;
+    final name = fields[0].text.trim();
+    final email = fields[1].text.trim();
+    final phone = fields[2].text.trim();
+    final password = fields[3].text;
+
+    if (ApiConfig.useMocks) {
+      final adminRepo = sl<AdminRepository>();
+      if (adminRepo is MockAdminRepository) {
+        await adminRepo.add(
+          role == UserRole.technician ? 'team' : 'customers',
+          name,
+          '$email · $phone',
+        );
+      }
+      authSession.signIn(role!);
+      if (c.mounted) {
+        ScaffoldMessenger.of(c).showSnackBar(
+          SnackBar(
+            content: Text(
+              role == UserRole.technician
+                  ? 'Technician account created & submitted for review.'
+                  : 'Welcome, $name! Your customer account is ready.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() => submitting = true);
+    try {
+      final api = sl<ApiClient>();
+      final endpoint = role == UserRole.technician
+          ? '/auth/register/technician'
+          : '/auth/register';
+      await api.post<Map<String, dynamic>>(
+        endpoint,
+        data: {
+          'name': name,
+          'email': email,
+          'phone': phone,
+          'password': password,
+          'businessName': 'FieldOps Pro',
+        },
+      );
+      final loggedIn = await sl<AuthRepository>().signIn(
+        email,
+        password,
+        role!,
+      );
+      authSession.signIn(loggedIn);
+    } on ApiException catch (error) {
+      if (c.mounted) {
+        ScaffoldMessenger.of(c).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } catch (_) {
+      if (c.mounted) {
+        ScaffoldMessenger.of(c).showSnackBar(
+          const SnackBar(content: Text('Could not create account. Try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
 
   List<Widget> _fieldsForRole() {
     final technician = role == UserRole.technician;

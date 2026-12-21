@@ -45,6 +45,8 @@ class FirebaseMessagingService {
 
   static final ValueNotifier<ForegroundNotification?>
   latestForegroundNotification = ValueNotifier(null);
+  static final ValueNotifier<List<ForegroundNotification>> notificationHistory =
+      ValueNotifier(const []);
   static final StreamController<ForegroundNotification>
   _foregroundNotifications = StreamController.broadcast();
 
@@ -91,6 +93,10 @@ class FirebaseMessagingService {
       _messageSubscription ??= FirebaseMessaging.onMessage.listen((message) {
         final notification = ForegroundNotification.fromRemoteMessage(message);
         latestForegroundNotification.value = notification;
+        notificationHistory.value = [
+          notification,
+          ...notificationHistory.value.take(19),
+        ];
         _foregroundNotifications.add(notification);
       });
       _initialized = true;

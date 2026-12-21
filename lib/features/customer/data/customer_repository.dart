@@ -124,10 +124,10 @@ class MockCustomerRepository implements CustomerRepository {
     const CustomerAddress(
       id: 'demo-address',
       label: 'Home',
-      line1: '221B Baker Street',
-      city: 'New York',
-      state: 'NY',
-      postalCode: '10001',
+      line1: 'Connaught Place',
+      city: 'New Delhi',
+      state: 'Delhi',
+      postalCode: '110001',
     ),
   ];
 

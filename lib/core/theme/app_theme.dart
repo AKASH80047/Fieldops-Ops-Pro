@@ -164,11 +164,17 @@ ThemeData appTheme([AppPalette palette = AppPalette.violet]) => ThemeData(
   ),
   chipTheme: ChipThemeData(
     backgroundColor: Colors.white,
+    selectedColor: palette.color,
+    checkmarkColor: Colors.white,
     side: const BorderSide(color: Color(0xFFEAE8F2)),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     labelStyle: const TextStyle(
       color: AppColors.ink,
       fontWeight: FontWeight.w600,
+    ),
+    secondaryLabelStyle: const TextStyle(
+      color: Colors.white,
+      fontWeight: FontWeight.w700,
     ),
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
   ),

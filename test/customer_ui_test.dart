@@ -113,8 +113,10 @@ void main() {
 
     expect(find.text('Pick a time'), findsOneWidget);
     await tester.tap(find.text('09:00 AM'));
+    await tester.ensureVisible(find.byType(TextField).last);
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byType(TextField),
+      find.byType(TextField).last,
       'Main switch sparks when the kitchen appliance starts',
     );
     tester.testTextInput.hide();

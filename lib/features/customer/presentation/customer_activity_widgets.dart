@@ -29,21 +29,100 @@ class CustomerQuickActions extends StatelessWidget {
     builder: (context, constraints) {
       final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
       final availableWidth = constraints.maxWidth / textScale;
-      final columns = availableWidth >= 620
-          ? 3
-          : (availableWidth >= 290 ? 2 : 1);
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: actions.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          mainAxisExtent: 40 + 58 * textScale,
-        ),
-        itemBuilder: (context, index) =>
-            _QuickActionTile(action: actions[index]),
+      if (availableWidth < 620) {
+        final cardWidth = (constraints.maxWidth - 24) / 4;
+        return SizedBox(
+          height: 80 * textScale,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: actions.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final action = actions[index];
+              return SizedBox(
+                width: cardWidth,
+                child: Material(
+                  color: action.color.withValues(alpha: .06),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: action.color.withValues(alpha: .20),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: action.onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: action.color.withValues(alpha: .12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              action.icon,
+                              color: action.color,
+                              size: 19,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            action.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      }
+      final columns = 3;
+      final hasOrphan = columns > 1 && actions.length % columns == 1;
+      final gridCount = hasOrphan ? actions.length - 1 : actions.length;
+      final extent = 40 + 58 * textScale;
+      return Column(
+        children: [
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: gridCount,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              mainAxisExtent: extent,
+            ),
+            itemBuilder: (context, index) =>
+                _QuickActionTile(action: actions[index]),
+          ),
+          if (hasOrphan) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              height: extent * 0.85,
+              width: double.infinity,
+              child: _QuickActionTile(action: actions.last),
+            ),
+          ],
+        ],
       );
     },
   );
@@ -76,11 +155,20 @@ class CustomerMaintenancePlanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero,
+    color: Theme.of(
+      context,
+    ).colorScheme.primaryContainer.withValues(alpha: .65),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
+      ),
+    ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: () => _openPlanner(context),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Row(
           children: [
             Container(

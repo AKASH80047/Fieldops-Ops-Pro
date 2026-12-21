@@ -1,7 +1,12 @@
 import '../domain/admin_models.dart';
+import '../../../app/dependency_injection.dart';
 import '../../../core/network/api_client.dart';
 import '../../customer/domain/customer_models.dart' show formatInr;
 import '../../customer/domain/demo_catalog_store.dart';
+import '../../customer/presentation/customer_pages.dart'
+    show customerAssignedTechnicianName;
+import '../../technician/data/technician_repository.dart';
+import '../../technician/domain/technician_job.dart';
 
 String _servicePriceSummary({
   required String pricingType,
@@ -457,14 +462,43 @@ class MockAdminRepository implements AdminRepository {
     final selected = staffData
         .where((item) => item.id == technician)
         .firstOrNull;
+    final assignedName = selected?.name ?? technician;
     jobData[i] = jobData[i].copyWith(
-      technician: selected?.name ?? technician,
+      technician: assignedName,
       status: 'Upcoming',
     );
+    customerAssignedTechnicianName.value = assignedName;
+    final techRepo = sl<TechnicianRepository>();
+    if (techRepo is MockTechnicianRepository) {
+      final assignedJob = jobData[i];
+      final existingIdx = techRepo.items.indexWhere(
+        (item) => item.id == assignedJob.id,
+      );
+      final techJob = TechnicianJob(
+        assignedJob.id,
+        assignedJob.customer,
+        assignedJob.service,
+        assignedJob.locality ?? 'Service address',
+        'Tomorrow · 10:00 AM',
+        'Upcoming',
+        'Normal',
+      );
+      if (existingIdx >= 0) {
+        techRepo.items[existingIdx] = techJob;
+      } else {
+        techRepo.items.insert(0, techJob);
+      }
+    }
     return jobData[i];
   }
 
-  void createDemoJob(String customer, String service, int amount) {
+  void createDemoJob(
+    String customer,
+    String service,
+    int amount, {
+    String? locality,
+    DateTime? scheduledAt,
+  }) {
     jobData.insert(
       0,
       AdminJob(
@@ -474,6 +508,8 @@ class MockAdminRepository implements AdminRepository {
         'Unassigned',
         'Pending',
         amount,
+        locality: locality,
+        scheduledAt: scheduledAt ?? DateTime.now().add(const Duration(days: 1)),
       ),
     );
   }

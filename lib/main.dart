@@ -5,6 +5,7 @@ import 'app/dependency_injection.dart';
 import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
 import 'core/notifications/firebase_messaging_service.dart';
+import 'core/support/complaints_store.dart';
 import 'features/auth/presentation/auth_session.dart';
 import 'features/auth/domain/user_role.dart';
 
@@ -14,6 +15,7 @@ Future<void> main() async {
   await FirebaseMessagingService.initialize();
   configureDependencies();
   await restoreAppPalette();
+  await ComplaintsStore.instance.restore();
   await authSession.restore(sl<TokenStore>(), sl<ApiClient>());
   _restoreWebDemoRole();
   await FirebaseMessagingService.bindAuthenticatedSession(

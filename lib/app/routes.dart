@@ -11,6 +11,8 @@ import '../features/technician/presentation/technician_pages.dart';
 import '../features/technician/presentation/technician_onboarding_page.dart';
 import '../features/technician/domain/technician_job.dart';
 import '../features/admin/presentation/admin_pages.dart';
+import '../features/support/presentation/help_support_page.dart';
+import '../features/support/presentation/admin_complaints_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/splash',
@@ -113,6 +115,29 @@ final appRouter = GoRouter(
       builder: (_, state) => TechnicianOnboardingPage(
         initialSkill: state.extra as String? ?? 'Electrician',
       ),
+    ),
+    GoRoute(
+      path: '/customer/help-support',
+      builder: (_, state) => RoleHelpSupportPage(
+        role: 'customer',
+        initialBookingId: state.extra as String?,
+        backLocation: '/customer',
+      ),
+    ),
+    GoRoute(
+      path: '/tech/help-desk',
+      builder: (_, _) => const RoleHelpSupportPage(
+        role: 'technician',
+        userId: 'demo-tech',
+        userName: 'Rahul Sharma',
+        userPhone: '+91 98765 43210',
+        userEmail: 'rahul.tech@fieldops.io',
+        backLocation: '/tech',
+      ),
+    ),
+    GoRoute(
+      path: '/admin/help-complaints',
+      builder: (_, _) => const AdminHelpComplaintsPage(),
     ),
     GoRoute(
       path: '/tech/job',

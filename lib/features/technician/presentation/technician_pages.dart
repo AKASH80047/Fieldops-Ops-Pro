@@ -1364,6 +1364,13 @@ class TechProfile extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         AppButton(
+          label: 'Help Desk',
+          icon: Icons.support_agent_rounded,
+          outlined: true,
+          onPressed: () => context.push('/tech/help-desk'),
+        ),
+        const SizedBox(height: 10),
+        AppButton(
           label: 'Log out',
           outlined: true,
           onPressed: authSession.signOut,

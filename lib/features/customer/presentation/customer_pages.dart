@@ -6,8 +6,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/dependency_injection.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/notifications/firebase_messaging_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../admin/data/admin_repository.dart';
 import '../../auth/presentation/auth_session.dart';
 import '../../integrations/data/integration_repository.dart';
 import '../data/customer_repository.dart';
@@ -15,6 +17,7 @@ import '../domain/customer_models.dart';
 import '../domain/demo_catalog_store.dart';
 import 'customer_activity_widgets.dart';
 import 'customer_blocs.dart';
+import 'map_location_picker.dart';
 import 'service_categories.dart';
 import 'real_booking_page.dart';
 import 'real_customer_views.dart';
@@ -22,9 +25,10 @@ import 'real_customer_views.dart';
 final customerHasUpcomingBooking = ValueNotifier<bool>(false);
 final customerUpcomingServiceName = ValueNotifier<String>('AC maintenance');
 final customerUpcomingSchedule = ValueNotifier<String>('Tomorrow · 10:00 AM');
+final customerAssignedTechnicianName = ValueNotifier<String?>(null);
 final customerPaymentMethod = ValueNotifier<String>('Pay after service');
 final customerServiceAddress = ValueNotifier<String>(
-  '221B Baker Street, New York',
+  'Connaught Place, New Delhi, Delhi, 110001',
 );
 
 class _AssistantMessage {
@@ -168,6 +172,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   bool _promoHovered = false;
 
   CustomerDashboardBloc? _dashboardBloc;
+  StreamSubscription<ForegroundNotification>? _fcmSubscription;
 
   @override
   void initState() {
@@ -178,6 +183,11 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     customerHasUpcomingBooking.addListener(_handleBookingStateChanged);
     customerUpcomingSchedule.addListener(_handleScheduleChanged);
     DemoCatalogStore.instance.version.addListener(_handleCatalogChanged);
+    _fcmSubscription = FirebaseMessagingService.foregroundNotifications.listen((
+      _,
+    ) {
+      if (mounted) setState(() => unreadNotifications++);
+    });
     if (!ApiConfig.useMocks) {
       _dashboardBloc = CustomerDashboardBloc(sl<CustomerRepository>())
         ..add(DashboardLoaded());
@@ -230,6 +240,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
 
   @override
   void dispose() {
+    _fcmSubscription?.cancel();
     _promoTimer?.cancel();
     _promoController.dispose();
     customerHasUpcomingBooking.removeListener(_handleBookingStateChanged);
@@ -374,10 +385,10 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 1180),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           _homeHeader(context),
-          const SizedBox(height: 20),
+          const SizedBox(height: 8),
           TextField(
             readOnly: true,
             onTap: () => _searchSheet(context),
@@ -397,7 +408,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
             ),
           ),
           if (hasActiveFilters) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 2),
             Row(
               children: [
                 const Icon(
@@ -429,7 +440,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               ].map((label) => Chip(label: Text(label))).toList(),
             ),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 6),
           if (customerHasUpcomingBooking.value) ...[
             _upcomingServiceCard(context),
             const SizedBox(height: 18),
@@ -443,7 +454,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           CustomerQuickActions(
             actions: [
               CustomerQuickAction(
@@ -500,11 +511,11 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           const CustomerMaintenancePlanner(),
-          const SizedBox(height: 28),
+          const SizedBox(height: 14),
           _promoCarousel(context),
-          const SizedBox(height: 28),
+          const SizedBox(height: 14),
           Row(
             children: [
               const Expanded(child: SectionTitle('What service do you need?')),
@@ -771,7 +782,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
             ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: SizedBox(
-                height: desktop ? 276 : 228,
+                height: desktop ? 276 : 178,
                 child: Stack(
                   children: [
                     PageView.builder(
@@ -967,14 +978,14 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   );
 
   Widget _homeHeader(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       gradient: LinearGradient(
         colors: [Colors.white, Theme.of(context).colorScheme.primaryContainer],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
       border: Border.all(color: AppColors.border),
       boxShadow: const [
         BoxShadow(
@@ -994,6 +1005,16 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Theme.of(context).colorScheme.primary,
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: .22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               alignment: Alignment.center,
               child: const Text(
@@ -1065,7 +1086,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Material(
           color: Colors.white.withValues(alpha: .82),
           borderRadius: BorderRadius.circular(15),
@@ -2050,14 +2071,43 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               ],
             ),
             const SizedBox(height: 10),
+            for (final push
+                in FirebaseMessagingService.notificationHistory.value)
+              Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(
+                      sheet,
+                    ).colorScheme.primaryContainer,
+                    child: Icon(
+                      Icons.notifications_active_outlined,
+                      color: Theme.of(sheet).colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    push.title,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    push.body.isEmpty ? 'Live Firebase notification' : push.body,
+                  ),
+                  trailing: Icon(
+                    Icons.circle,
+                    size: 9,
+                    color: Theme.of(sheet).colorScheme.primary,
+                  ),
+                ),
+              ),
             if (customerHasUpcomingBooking.value)
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEDE7FF),
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(
+                      sheet,
+                    ).colorScheme.primaryContainer,
                     child: Icon(
                       Icons.event_available,
-                      color: AppColors.primary,
+                      color: Theme.of(sheet).colorScheme.primary,
                     ),
                   ),
                   title: const Text(
@@ -2067,10 +2117,10 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   subtitle: Text(
                     '${customerUpcomingServiceName.value} · ${customerUpcomingSchedule.value}',
                   ),
-                  trailing: const Icon(
+                  trailing: Icon(
                     Icons.circle,
                     size: 9,
-                    color: AppColors.primary,
+                    color: Theme.of(sheet).colorScheme.primary,
                   ),
                 ),
               ),
@@ -2127,14 +2177,39 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   ),
                 ],
               ),
+              if (customerSelectedAddressId.value == 'live-gps')
+                Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Theme.of(
+                        c,
+                      ).colorScheme.primaryContainer,
+                      child: Icon(
+                        Icons.my_location_rounded,
+                        color: Theme.of(c).colorScheme.primary,
+                      ),
+                    ),
+                    title: const Text(
+                      'Live captured address',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(customerAddress),
+                    trailing: const Icon(
+                      Icons.check_circle,
+                      color: AppColors.success,
+                    ),
+                  ),
+                ),
               if (addresses.isEmpty)
                 Card(
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFEDE7FF),
+                    leading: CircleAvatar(
+                      backgroundColor: Theme.of(
+                        c,
+                      ).colorScheme.primaryContainer,
                       child: Icon(
                         Icons.home_outlined,
-                        color: AppColors.primary,
+                        color: Theme.of(c).colorScheme.primary,
                       ),
                     ),
                     title: const Text(
@@ -2160,11 +2235,13 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                         setState(() => customerAddress = formatted);
                         Navigator.pop(c);
                       },
-                      leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFEDE7FF),
+                      leading: CircleAvatar(
+                        backgroundColor: Theme.of(
+                          c,
+                        ).colorScheme.primaryContainer,
                         child: Icon(
                           Icons.home_outlined,
-                          color: AppColors.primary,
+                          color: Theme.of(c).colorScheme.primary,
                         ),
                       ),
                       title: Text(
@@ -2219,6 +2296,23 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                       },
               ),
               ListTile(
+                leading: const Icon(Icons.map_outlined),
+                title: const Text('Pick on Google Map'),
+                subtitle: const Text('Move pin to select live address'),
+                onTap: () async {
+                  Navigator.pop(c);
+                  final picked = await showMapLocationPicker(context);
+                  if (picked != null && mounted) {
+                    customerSelectedAddressId.value = 'live-gps';
+                    customerServiceAddress.value = picked;
+                    setState(() => customerAddress = picked);
+                    if (context.mounted) {
+                      notice(context, 'Location updated');
+                    }
+                  }
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.add_location_alt_outlined),
                 title: const Text('Add new address'),
                 onTap: () async {
@@ -2248,12 +2342,15 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     notice(context, 'Getting your current location…');
     try {
       final position = await sl<IntegrationRepository>().currentLocation();
+      final resolved = await reverseGeocodeCoordinates(
+        position.latitude,
+        position.longitude,
+      );
       if (!context.mounted) return;
       setState(() {
-        customerAddress =
-            'Current location · ${position.latitude.toStringAsFixed(5)}, '
-            '${position.longitude.toStringAsFixed(5)}';
-        customerServiceAddress.value = customerAddress;
+        customerSelectedAddressId.value = 'live-gps';
+        customerAddress = resolved;
+        customerServiceAddress.value = resolved;
       });
       if (context.mounted) notice(context, 'Current location selected');
     } on ApiException catch (error) {
@@ -2507,8 +2604,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6738E8), Color(0xFF9B7CF4)],
+        gradient: LinearGradient(
+          colors: [
+            Theme.of(c).colorScheme.primary,
+            Color.lerp(Theme.of(c).colorScheme.primary, Colors.white, .22) ??
+                Theme.of(c).colorScheme.primary,
+          ],
         ),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -2771,12 +2872,31 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           const SizedBox(height: 8),
           _bookingInfo(Icons.payments_outlined, customerPaymentMethod.value),
           const Divider(height: 28),
-          const ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(child: Icon(Icons.engineering_outlined)),
-            title: Text('Technician assignment pending'),
-            subtitle: Text(
-              'We’ll notify you when your technician is assigned.',
+          ValueListenableBuilder<String?>(
+            valueListenable: customerAssignedTechnicianName,
+            builder: (context, techName, _) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: techName != null
+                    ? AppColors.success.withValues(alpha: .14)
+                    : null,
+                child: Icon(
+                  techName != null
+                      ? Icons.verified_user_outlined
+                      : Icons.engineering_outlined,
+                  color: techName != null ? AppColors.success : null,
+                ),
+              ),
+              title: Text(
+                techName != null
+                    ? 'Technician assigned: $techName'
+                    : 'Technician assignment pending',
+              ),
+              subtitle: Text(
+                techName != null
+                    ? 'Your verified professional is scheduled for this visit.'
+                    : 'We’ll notify you when your technician is assigned.',
+              ),
             ),
           ),
           Wrap(
@@ -2797,6 +2917,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                 onPressed: () => _cancelBooking(context),
                 icon: const Icon(Icons.cancel_outlined),
                 label: const Text('Cancel'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    context.push('/customer/help-support', extra: 'FO-1842'),
+                icon: const Icon(Icons.support_agent_rounded),
+                label: const Text('Help & Support'),
               ),
             ],
           ),
@@ -2893,13 +3019,21 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               Row(
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF5B2EFF), Color(0xFF9B63FF)],
+                      gradient: LinearGradient(
+                        colors: [
+                          Theme.of(c).colorScheme.primary,
+                          Color.lerp(
+                                Theme.of(c).colorScheme.primary,
+                                Colors.white,
+                                .22,
+                              ) ??
+                              Theme.of(c).colorScheme.primary,
+                        ],
                       ),
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(Icons.auto_awesome, color: Colors.white),
                   ),
@@ -2944,58 +3078,102 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   controller: assistantScrollController,
                   padding: const EdgeInsets.only(bottom: 12),
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF5124E8), Color(0xFF9254FF)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                    if (assistantMessages.length <= 1) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Theme.of(context).colorScheme.primary,
+                              Color.lerp(
+                                    Theme.of(context).colorScheme.primary,
+                                    Colors.white,
+                                    .22,
+                                  ) ??
+                                  Theme.of(context).colorScheme.primary,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(18),
                         ),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x225B2EFF),
-                            blurRadius: 22,
-                            offset: Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            Icons.home_repair_service_rounded,
-                            color: Colors.white,
-                            size: 34,
-                          ),
-                          SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'What needs fixing?',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Share symptoms and location. I’ll suggest the safest next step and matching service.',
-                                  style: TextStyle(
-                                    color: Color(0xFFEDE7FF),
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.home_repair_service_rounded,
+                              color: Colors.white,
+                              size: 26,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'What needs fixing?',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  const Text(
+                                    'Share symptoms & location for the safest next step.',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12.5,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  InkWell(
+                                    onTap: () => _locationSheet(c),
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: .18,
+                                        ),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.place_outlined,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              customerAddress,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
+                      const SizedBox(height: 10),
+                    ],
                     SizedBox(
                       height: 38,
                       child: ListView(
@@ -3011,10 +3189,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                                   (prompt) => Padding(
                                     padding: const EdgeInsets.only(right: 8),
                                     child: ActionChip(
-                                      avatar: const Icon(
+                                      avatar: Icon(
                                         Icons.bolt_rounded,
                                         size: 16,
-                                        color: AppColors.primary,
+                                        color: Theme.of(
+                                          c,
+                                        ).colorScheme.primary,
                                       ),
                                       label: Text(prompt),
                                       onPressed: assistantLoading
@@ -3026,7 +3206,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                                 .toList(),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
                     ...assistantMessages.map(_assistantBubble),
                     if (assistantLoading) const _AssistantTypingBubble(),
                     if (assistantRecommendedService != null)
@@ -3334,8 +3514,12 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.secondary],
+        gradient: LinearGradient(
+          colors: [
+            Theme.of(c).colorScheme.primary,
+            Color.lerp(Theme.of(c).colorScheme.primary, Colors.white, .22) ??
+                Theme.of(c).colorScheme.primary,
+          ],
         ),
         borderRadius: BorderRadius.circular(22),
       ),
@@ -3438,9 +3622,9 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
     ),
     _accountTile(
       Icons.support_agent_rounded,
-      'Complaints & support',
-      'Register complaints, chat and track resolution',
-      () => _supportSheet(c),
+      'Help & Support',
+      '24-hour SLA · Raise & track complaints',
+      () => c.push('/customer/help-support'),
     ),
     _accountTile(
       Icons.receipt_long_outlined,
@@ -3844,6 +4028,7 @@ class _BookingPageState extends State<BookingPage> {
   String? selectedSlot;
   String problemLocation = 'Home';
   final problemDescription = TextEditingController();
+  late final TextEditingController serviceAddressController;
 
   @override
   void initState() {
@@ -3857,12 +4042,16 @@ class _BookingPageState extends State<BookingPage> {
               ));
     selectedService = selectedServiceItem?.name ?? widget.initialService;
     paymentMethod = customerPaymentMethod.value;
+    serviceAddressController = TextEditingController(
+      text: customerServiceAddress.value,
+    );
     step = selectedService == null ? 0 : 1;
   }
 
   @override
   void dispose() {
     problemDescription.dispose();
+    serviceAddressController.dispose();
     super.dispose();
   }
 
@@ -3900,8 +4089,8 @@ class _BookingPageState extends State<BookingPage> {
                 children: [
                   Text(
                     'STEP ${step + 1} OF 4',
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
                       letterSpacing: .8,
@@ -3997,12 +4186,53 @@ class _BookingPageState extends State<BookingPage> {
                                   (location) => ChoiceChip(
                                     label: Text(location),
                                     selected: problemLocation == location,
+                                    checkmarkColor: Colors.white,
+                                    labelStyle: TextStyle(
+                                      color: problemLocation == location
+                                          ? Colors.white
+                                          : AppColors.ink,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                     onSelected: (_) => setState(
                                       () => problemLocation = location,
                                     ),
                                   ),
                                 )
                                 .toList(),
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: serviceAddressController,
+                            minLines: 1,
+                            maxLines: 2,
+                            onChanged: (value) {
+                              final trimmed = value.trim();
+                              if (trimmed.isNotEmpty) {
+                                customerServiceAddress.value = trimmed;
+                              }
+                              setState(() {});
+                            },
+                            decoration: InputDecoration(
+                              labelText: 'Service address *',
+                              hintText:
+                                  'House / flat no., street, landmark, PIN',
+                              prefixIcon: const Icon(Icons.place_outlined),
+                              suffixIcon: IconButton(
+                                tooltip: 'Pick on Google Map',
+                                icon: const Icon(Icons.map_outlined),
+                                onPressed: () async {
+                                  final picked = await showMapLocationPicker(
+                                    context,
+                                  );
+                                  if (picked != null && mounted) {
+                                    setState(() {
+                                      serviceAddressController.text = picked;
+                                      customerServiceAddress.value = picked;
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 14),
                           TextField(
@@ -4117,6 +4347,20 @@ class _BookingPageState extends State<BookingPage> {
                             customerUpcomingSchedule.value =
                                 selectedSlot ?? 'Tomorrow · 10:00 AM';
                             customerHasUpcomingBooking.value = true;
+                            customerAssignedTechnicianName.value = null;
+                            final adminRepo = sl<AdminRepository>();
+                            if (adminRepo is MockAdminRepository) {
+                              adminRepo.createDemoJob(
+                                'Alex Morgan',
+                                selectedService ?? 'Home service',
+                                (selectedServiceItem?.basePriceAmount ?? 799)
+                                    .round(),
+                                locality:
+                                    serviceAddressController.text.trim().isEmpty
+                                    ? customerServiceAddress.value
+                                    : serviceAddressController.text.trim(),
+                              );
+                            }
                             notice(
                               context,
                               paymentMethod == 'Pay after service'

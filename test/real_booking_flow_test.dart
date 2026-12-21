@@ -908,6 +908,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(find.text('AC deep service'));
+      await tester.pumpAndSettle();
       expect(find.text('AC deep service'), findsOneWidget);
 
       await tester.tap(find.text('AC deep service'));
