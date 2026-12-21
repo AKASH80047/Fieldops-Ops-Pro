@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import '../domain/admin_models.dart';
 import '../../../app/dependency_injection.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/rtdb_sync_service.dart';
 import '../../customer/domain/customer_models.dart' show formatInr;
 import '../../customer/domain/demo_catalog_store.dart';
 import '../../customer/presentation/customer_pages.dart'
@@ -468,25 +471,34 @@ class MockAdminRepository implements AdminRepository {
       status: 'Upcoming',
     );
     customerAssignedTechnicianName.value = assignedName;
-    final techRepo = sl<TechnicianRepository>();
-    if (techRepo is MockTechnicianRepository) {
-      final assignedJob = jobData[i];
-      final existingIdx = techRepo.items.indexWhere(
-        (item) => item.id == assignedJob.id,
-      );
-      final techJob = TechnicianJob(
-        assignedJob.id,
-        assignedJob.customer,
-        assignedJob.service,
-        assignedJob.locality ?? 'Service address',
-        'Tomorrow · 10:00 AM',
-        'Upcoming',
-        'Normal',
-      );
-      if (existingIdx >= 0) {
-        techRepo.items[existingIdx] = techJob;
-      } else {
-        techRepo.items.insert(0, techJob);
+    unawaited(
+      RtdbSyncService.instance.patch('jobs/$id', {
+        'technician': assignedName,
+        'status': 'Upcoming',
+        'updatedAt': DateTime.now().toIso8601String(),
+      }),
+    );
+    if (sl.isRegistered<TechnicianRepository>()) {
+      final techRepo = sl<TechnicianRepository>();
+      if (techRepo is MockTechnicianRepository) {
+        final assignedJob = jobData[i];
+        final existingIdx = techRepo.items.indexWhere(
+          (item) => item.id == assignedJob.id,
+        );
+        final techJob = TechnicianJob(
+          assignedJob.id,
+          assignedJob.customer,
+          assignedJob.service,
+          assignedJob.locality ?? 'Service address',
+          'Tomorrow · 10:00 AM',
+          'Upcoming',
+          'Normal',
+        );
+        if (existingIdx >= 0) {
+          techRepo.items[existingIdx] = techJob;
+        } else {
+          techRepo.items.insert(0, techJob);
+        }
       }
     }
     return jobData[i];
@@ -499,18 +511,33 @@ class MockAdminRepository implements AdminRepository {
     String? locality,
     DateTime? scheduledAt,
   }) {
+    final id = 'DEMO-${jobData.length + 1}';
+    final when = scheduledAt ?? DateTime.now().add(const Duration(days: 1));
     jobData.insert(
       0,
       AdminJob(
-        'DEMO-${jobData.length + 1}',
+        id,
         customer,
         service,
         'Unassigned',
         'Pending',
         amount,
         locality: locality,
-        scheduledAt: scheduledAt ?? DateTime.now().add(const Duration(days: 1)),
+        scheduledAt: when,
       ),
+    );
+    unawaited(
+      RtdbSyncService.instance.put('jobs/$id', {
+        'id': id,
+        'customer': customer,
+        'service': service,
+        'technician': 'Unassigned',
+        'status': 'Pending',
+        'amount': amount,
+        'locality': locality,
+        'scheduledAt': when.toIso8601String(),
+        'createdAt': DateTime.now().toIso8601String(),
+      }),
     );
   }
 

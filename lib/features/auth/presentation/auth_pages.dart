@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/dependency_injection.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/rtdb_sync_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../admin/data/admin_repository.dart';
@@ -176,6 +179,17 @@ class _SignupPageState extends State<SignupPage> {
           '$email · $phone',
         );
       }
+      final uid = '${role!.name}_${DateTime.now().millisecondsSinceEpoch}';
+      unawaited(
+        RtdbSyncService.instance.put('users/$uid', {
+          'id': uid,
+          'name': name,
+          'email': email,
+          'phone': phone,
+          'role': role!.name,
+          'createdAt': DateTime.now().toIso8601String(),
+        }),
+      );
       authSession.signIn(role!);
       if (c.mounted) {
         ScaffoldMessenger.of(c).showSnackBar(

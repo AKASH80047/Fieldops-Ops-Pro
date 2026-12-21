@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../network/rtdb_sync_service.dart';
 import '../theme/app_theme.dart';
 
 const String kSupportPhone = '+91 1800-419-2400';
@@ -184,15 +185,25 @@ class ComplaintsStore {
   Future<void> restore() async {
     try {
       final raw = await _storage.read(key: _storageKey);
-      if (raw == null || raw.trim().isEmpty) return;
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final loaded = decoded
-          .whereType<Map<String, dynamic>>()
-          .map(ComplaintTicket.fromJson)
-          .toList();
-      if (loaded.isNotEmpty) tickets.value = loaded;
+      if (raw != null && raw.trim().isNotEmpty) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        final loaded = decoded
+            .whereType<Map<String, dynamic>>()
+            .map(ComplaintTicket.fromJson)
+            .toList();
+        if (loaded.isNotEmpty) tickets.value = loaded;
+      }
     } catch (_) {
       // Keep default seed tickets if storage is unavailable (e.g. widget tests).
+    }
+    final remote = await RtdbSyncService.instance.getMap('complaints');
+    if (remote != null && remote.isNotEmpty) {
+      final loaded = remote.values
+          .whereType<Map>()
+          .map((e) => ComplaintTicket.fromJson(Map<String, dynamic>.from(e)))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      if (loaded.isNotEmpty) tickets.value = loaded;
     }
   }
 
@@ -237,6 +248,12 @@ class ComplaintsStore {
     );
     tickets.value = [ticket, ...tickets.value];
     unawaited(_persist());
+    unawaited(
+      RtdbSyncService.instance.put(
+        'complaints/${ticket.ticketId}',
+        ticket.toJson(),
+      ),
+    );
     return ticket;
   }
 
@@ -245,17 +262,22 @@ class ComplaintsStore {
     required String status,
     required String adminRemark,
   }) {
+    final cleanRemark =
+        adminRemark.trim().isEmpty ? null : adminRemark.trim();
     tickets.value = [
       for (final t in tickets.value)
         if (t.ticketId == ticketId)
-          t.copyWith(
-            status: status,
-            adminRemark: adminRemark.trim().isEmpty ? null : adminRemark.trim(),
-          )
+          t.copyWith(status: status, adminRemark: cleanRemark)
         else
           t,
     ];
     unawaited(_persist());
+    unawaited(
+      RtdbSyncService.instance.patch('complaints/$ticketId', {
+        'status': status,
+        'adminRemark': cleanRemark,
+      }),
+    );
   }
 }
 

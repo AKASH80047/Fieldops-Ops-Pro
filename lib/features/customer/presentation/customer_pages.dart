@@ -4348,18 +4348,22 @@ class _BookingPageState extends State<BookingPage> {
                                 selectedSlot ?? 'Tomorrow · 10:00 AM';
                             customerHasUpcomingBooking.value = true;
                             customerAssignedTechnicianName.value = null;
-                            final adminRepo = sl<AdminRepository>();
-                            if (adminRepo is MockAdminRepository) {
-                              adminRepo.createDemoJob(
-                                'Alex Morgan',
-                                selectedService ?? 'Home service',
-                                (selectedServiceItem?.basePriceAmount ?? 799)
-                                    .round(),
-                                locality:
-                                    serviceAddressController.text.trim().isEmpty
-                                    ? customerServiceAddress.value
-                                    : serviceAddressController.text.trim(),
-                              );
+                            if (sl.isRegistered<AdminRepository>()) {
+                              final adminRepo = sl<AdminRepository>();
+                              if (adminRepo is MockAdminRepository) {
+                                adminRepo.createDemoJob(
+                                  'Alex Morgan',
+                                  selectedService ?? 'Home service',
+                                  (selectedServiceItem?.basePriceAmount ?? 799)
+                                      .round(),
+                                  locality:
+                                      serviceAddressController.text
+                                          .trim()
+                                          .isEmpty
+                                      ? customerServiceAddress.value
+                                      : serviceAddressController.text.trim(),
+                                );
+                              }
                             }
                             notice(
                               context,

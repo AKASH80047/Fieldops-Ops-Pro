@@ -198,8 +198,10 @@ void main() {
       await tester.tap(find.text('AC deep service'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('10:00 AM'));
+      await tester.ensureVisible(find.byType(TextField).last);
+      await tester.pumpAndSettle();
       await tester.enterText(
-        find.byType(TextField),
+        find.byType(TextField).last,
         'AC is making a loud noise in the living room',
       );
     tester.testTextInput.hide();
