@@ -1,0 +1,80 @@
+databases:
+  - name: fieldops-pro-db
+    databaseName: fieldops_pro
+    user: fieldops
+    plan: basic-256mb
+    region: singapore
+
+services:
+  - type: web
+    name: fieldops-pro-api
+    runtime: node
+    region: singapore
+    plan: starter
+    rootDir: backend
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /health
+    buildCommand: npm ci && npm run prisma:generate && npm run build
+    startCommand: npm run prisma:deploy && npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fieldops-pro-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: AADHAAR_HASH_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: 15m
+      - key: REFRESH_TOKEN_DAYS
+        value: "30"
+      - key: CORS_ORIGINS
+        value: https://app.fieldopspro.in,https://fieldopspro.in,https://fieldops-pro-1cf37.web.app,https://fieldops-pro-1cf37.firebaseapp.com
+      - key: TECHNICIAN_REQUIRED_DOCUMENT_TYPES
+        value: IDENTITY,ADDRESS
+      - key: FIREBASE_PUSH_ENABLED
+        value: "false"
+      - key: FIREBASE_SYNC_ENABLED
+        value: "false"
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_MAPS_SERVER_KEY
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_REGION
+        sync: false
+      - key: OBJECT_STORAGE_SIGNER_URL
+        sync: false
+      - key: OBJECT_STORAGE_SIGNER_TOKEN
+        sync: false
+      - key: PAYMENT_PROVIDER
+        sync: false
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: AI_PROVIDER_URL
+        sync: false
+      - key: AI_PROVIDER_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false

@@ -50,3 +50,9 @@ app.*.map.json
 /android/app/google-services.json
 /android/local.properties
 /ios/Runner/GoogleService-Info.plist
+
+# Environment secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+!.env.production.example

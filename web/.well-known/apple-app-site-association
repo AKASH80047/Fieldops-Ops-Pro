@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "REPLACE_WITH_APPLE_TEAM_ID.com.example.fieldOpsPro",
+        "paths": [
+          "/customer",
+          "/customer/*",
+          "/tech",
+          "/tech/*",
+          "/admin",
+          "/admin/*",
+          "/booking/*"
+        ]
+      }
+    ]
+  }
+}

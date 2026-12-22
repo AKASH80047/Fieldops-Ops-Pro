@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
 import '../domain/technician_job.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/rtdb_sync_service.dart';
 
 abstract class TechnicianRepository {
   Future<List<TechnicianJob>> jobs();
@@ -56,15 +58,6 @@ class MockTechnicianRepository implements TechnicianRepository {
   );
   final items = <TechnicianJob>[
     const TechnicianJob(
-      'FO-1842',
-      'Alex Morgan',
-      'AC maintenance',
-      '24 Park Street',
-      '10:00 AM',
-      'Upcoming',
-      'High',
-    ),
-    const TechnicianJob(
       'FO-1844',
       'Priya Singh',
       'Kitchen leak repair',
@@ -85,7 +78,32 @@ class MockTechnicianRepository implements TechnicianRepository {
   ];
   @override
   Future<List<TechnicianJob>> jobs() async {
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final remote = await RtdbSyncService.instance.getMap('jobs');
+    if (remote != null) {
+      for (final entry in remote.entries) {
+        if (entry.value is! Map) continue;
+        final map = Map<String, dynamic>.from(entry.value as Map);
+        final status = '${map['status'] ?? ''}';
+        final tech = '${map['technician'] ?? 'Unassigned'}';
+        if (tech == 'Unassigned' || status == 'Pending') continue;
+        final id = '${map['id'] ?? entry.key}';
+        final job = TechnicianJob(
+          id,
+          '${map['customer'] ?? 'Customer'}',
+          '${map['service'] ?? 'Home service'}',
+          '${map['locality'] ?? 'Service address'}',
+          'Tomorrow · 10:00 AM',
+          status.isEmpty ? 'Upcoming' : status,
+          'Normal',
+        );
+        final idx = items.indexWhere((x) => x.id == id);
+        if (idx >= 0) {
+          items[idx] = job;
+        } else {
+          items.insert(0, job);
+        }
+      }
+    }
     return List.of(items);
   }
 
@@ -104,6 +122,12 @@ class MockTechnicianRepository implements TechnicianRepository {
       old.priority,
     );
     items[i] = next;
+    unawaited(
+      RtdbSyncService.instance.patch('jobs/$id', {
+        'status': status,
+        'updatedAt': DateTime.now().toIso8601String(),
+      }),
+    );
     return next;
   }
 

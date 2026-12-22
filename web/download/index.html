@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Get FieldOps Pro App</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f5f7fb;
+      color: #0f172a;
+      padding: 24px;
+    }
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 0 0 22px; color: #475569; line-height: 1.5; }
+    .btn {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .primary { background: #1d4ed8; color: #ffffff; }
+    .secondary { background: #e2e8f0; color: #0f172a; }
+    .ghost { background: transparent; border: 1px solid #cbd5e1; color: #334155; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>FieldOps Pro</h1>
+    <p>Install the mobile app for faster bookings, live technician tracking, and instant alerts — or continue in your browser.</p>
+    <!-- Replace placeholder URLs once published on Google Play and Apple App Store -->
+    <a id="play-link" class="btn primary" href="https://play.google.com/store/apps/details?id=com.example.field_ops_pro">Download for Android (Google Play)</a>
+    <a id="ios-link" class="btn secondary" href="https://apps.apple.com/app/idREPLACE_WITH_APP_STORE_ID">Download for iOS (App Store)</a>
+    <a class="btn ghost" href="/login">Continue in Web App</a>
+  </main>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('autoredirect') === '1') {
+        if (/Android/i.test(ua)) {
+          window.location.replace(document.getElementById('play-link').href);
+        } else if (/iPhone|iPad|iPod/i.test(ua)) {
+          window.location.replace(document.getElementById('ios-link').href);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

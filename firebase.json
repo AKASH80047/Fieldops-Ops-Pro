@@ -1,1 +1,76 @@
-{"firestore":{"rules":"firestore.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"fieldops-pro-1cf37","appId":"1:824185374717:android:700aa895ff2f5ca27c7b94","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"fieldops-pro-1cf37","appId":"1:824185374717:ios:89dd0bcc8ef419e77c7b94","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"fieldops-pro-1cf37","configurations":{"android":"1:824185374717:android:700aa895ff2f5ca27c7b94","ios":"1:824185374717:ios:89dd0bcc8ef419e77c7b94","web":"1:824185374717:web:639aa216bf1b1aab7c7b94"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/apple-app-site-association",
+        "headers": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
+        "source": "/index.html",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css|wasm|png|jpg|jpeg|svg|ico|woff2)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "fieldops-pro-1cf37",
+          "appId": "1:824185374717:android:700aa895ff2f5ca27c7b94",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "fieldops-pro-1cf37",
+          "appId": "1:824185374717:ios:89dd0bcc8ef419e77c7b94",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "fieldops-pro-1cf37",
+          "configurations": {
+            "android": "1:824185374717:android:700aa895ff2f5ca27c7b94",
+            "ios": "1:824185374717:ios:89dd0bcc8ef419e77c7b94",
+            "web": "1:824185374717:web:639aa216bf1b1aab7c7b94"
+          }
+        }
+      }
+    }
+  }
+}

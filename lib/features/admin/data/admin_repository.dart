@@ -447,7 +447,42 @@ class MockAdminRepository implements AdminRepository {
     ],
   };
   @override
-  Future<List<AdminJob>> jobs() async => List.of(jobData);
+  Future<List<AdminJob>> jobs() async {
+    final remote = await RtdbSyncService.instance.getMap('jobs');
+    if (remote != null) {
+      for (final entry in remote.entries) {
+        if (entry.value is! Map) continue;
+        final map = Map<String, dynamic>.from(entry.value as Map);
+        final id = '${map['id'] ?? entry.key}';
+        final idx = jobData.indexWhere((x) => x.id == id);
+        final amountRaw = map['amount'];
+        final amount = amountRaw is num
+            ? amountRaw.round()
+            : int.tryParse('$amountRaw') ?? 799;
+        if (idx >= 0) {
+          jobData[idx] = jobData[idx].copyWith(
+            technician: '${map['technician'] ?? jobData[idx].technician}',
+            status: '${map['status'] ?? jobData[idx].status}',
+          );
+        } else if (map['customer'] != null && map['service'] != null) {
+          jobData.insert(
+            0,
+            AdminJob(
+              id,
+              '${map['customer']}',
+              '${map['service']}',
+              '${map['technician'] ?? 'Unassigned'}',
+              '${map['status'] ?? 'Pending'}',
+              amount,
+              locality: map['locality'] as String?,
+              scheduledAt: DateTime.tryParse('${map['scheduledAt'] ?? ''}'),
+            ),
+          );
+        }
+      }
+    }
+    return List.of(jobData);
+  }
   @override
   Future<List<StaffMember>> staff() async => List.of(staffData);
   @override

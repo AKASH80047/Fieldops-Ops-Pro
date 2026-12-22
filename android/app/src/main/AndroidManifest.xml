@@ -29,6 +29,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Android App Links for Customer, Technician, Admin & Booking routes -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.fieldopspro.in" android:pathPrefix="/customer" />
+                <data android:scheme="https" android:host="app.fieldopspro.in" android:pathPrefix="/tech" />
+                <data android:scheme="https" android:host="app.fieldopspro.in" android:pathPrefix="/admin" />
+                <data android:scheme="https" android:host="app.fieldopspro.in" android:pathPrefix="/booking" />
+                <data android:scheme="https" android:host="fieldopspro.in" android:pathPrefix="/customer" />
+                <data android:scheme="https" android:host="fieldopspro.in" android:pathPrefix="/tech" />
+                <data android:scheme="https" android:host="fieldopspro.in" android:pathPrefix="/admin" />
+                <data android:scheme="https" android:host="fieldopspro.in" android:pathPrefix="/booking" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
