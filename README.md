@@ -1,5 +1,13 @@
 # FieldOps Pro
 
+## Live App URLs
+
+- **Web App:** https://fieldops-pro-1cf37.web.app
+- **Customer:** https://fieldops-pro-1cf37.web.app/customer
+- **Technician:** https://fieldops-pro-1cf37.web.app/tech
+- **Admin:** https://fieldops-pro-1cf37.web.app/admin
+- **App Download Fallback:** https://fieldops-pro-1cf37.web.app/download/
+
 Premium, responsive Flutter foundation for an AI-assisted field-service SaaS. It ships with functional mock flows for Customer, Technician, and Manager roles, so it can be demonstrated before a backend exists.
 
 ## Run
